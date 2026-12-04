@@ -1,0 +1,692 @@
+{
+  "info": {
+    "name": "Bibliothèque – API Integration Tests",
+    "_postman_id": "bibliotheque-api-v1",
+    "description": "Collection complète pour tester toutes les routes de l'API de gestion de bibliothèque.\n\n**Flux de démarrage :**\n1. Lancer `npm run dev` dans le projet\n2. Exécuter «🔑 Login Admin» ou «🔑 Login Membre» — le cookie JWT est posé automatiquement\n3. Tester les autres requêtes\n\n**Comptes seeds :**\n- Admin : admin@bibliotheque.local / Motdepasse1!\n- Alice  : alice@bibliotheque.local / Motdepasse1!\n- Bruno  : bruno@bibliotheque.local / Motdepasse1!\n- Camille: camille@bibliotheque.local / Motdepasse1!",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000", "type": "string" },
+    { "key": "bookId",  "value": "", "type": "string" },
+    { "key": "loanId",  "value": "", "type": "string" },
+    { "key": "reservationId", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "🏥 Health",
+      "item": [
+        {
+          "name": "GET /api/health",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/health",
+            "description": "Vérifie que l'application et la base de données sont opérationnelles.\nRéponse attendue : { status: 'ok', database: 'ok' }"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('App et DB OK', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.status).to.eql('ok');",
+                  "  pm.expect(json.database).to.eql('ok');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "🔑 Authentification",
+      "item": [
+        {
+          "name": "🔑 Login Admin",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@bibliotheque.local\",\n  \"password\": \"Motdepasse1!\"\n}"
+            },
+            "description": "Connexion en tant qu'administrateur. Le cookie `library-session` est posé automatiquement par Postman."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Réponse ok', () => pm.expect(pm.response.json().ok).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "🔑 Login Membre (Alice)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"alice@bibliotheque.local\",\n  \"password\": \"Motdepasse1!\"\n}"
+            },
+            "description": "Connexion en tant que membre Alice (a un emprunt en retard sur 'Le Petit Prince')."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "🔑 Login Membre (Bruno)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"bruno@bibliotheque.local\",\n  \"password\": \"Motdepasse1!\"\n}"
+            },
+            "description": "Connexion en tant que membre Bruno (a un emprunt actif sur 'Les Misérables')."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "🔑 Login Membre (Camille)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"camille@bibliotheque.local\",\n  \"password\": \"Motdepasse1!\"\n}"
+            },
+            "description": "Connexion en tant que membre Camille (aucun emprunt actif)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "❌ Login – mauvais mot de passe",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"alice@bibliotheque.local\",\n  \"password\": \"mauvais\"\n}"
+            },
+            "description": "Doit retourner 401."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Message erreur présent', () => pm.expect(pm.response.json().error).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "📝 Inscription nouvel utilisateur",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/register",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Postman\",\n  \"email\": \"postman-{{$timestamp}}@test.local\",\n  \"password\": \"Motdepasse1!\"\n}"
+            },
+            "description": "Crée un nouveau compte membre. Le timestamp garantit un email unique à chaque run."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 ou 201', () => {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "🚪 Déconnexion",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/logout",
+            "description": "Supprime le cookie de session. Toutes les requêtes suivantes retourneront 401."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "📚 Livres",
+      "item": [
+        {
+          "name": "GET /api/books – liste complète",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/books",
+            "description": "Retourne tous les livres. Requiert d'être connecté."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Tableau de livres', () => pm.expect(pm.response.json()).to.be.an('array'));",
+                  "pm.test('Au moins 10 livres seedés', () => pm.expect(pm.response.json().length).to.be.gte(10));",
+                  "const books = pm.response.json();",
+                  "if (books.length > 0) pm.collectionVariables.set('bookId', books[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/books?q=dune – recherche",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/books?q=dune",
+              "query": [{ "key": "q", "value": "dune" }]
+            },
+            "description": "Recherche par titre ou auteur (insensible à la casse)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Contient Dune', () => {",
+                  "  const books = pm.response.json();",
+                  "  pm.expect(books.some(b => b.title.toLowerCase().includes('dune'))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/books – créer (Admin)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/books",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Le Meilleur des Mondes\",\n  \"author\": \"Aldous Huxley\",\n  \"totalCopies\": 2,\n  \"isbn\": \"978-2-07-036024-1\"\n}"
+            },
+            "description": "⚠️ Nécessite d'être connecté en ADMIN. Retourne 403 pour un membre."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200/201 (admin) / 403 (membre)', () => {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 403]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT /api/books/:id – modifier (Admin)",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/books/{{bookId}}",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Titre modifié\",\n  \"author\": \"Auteur modifié\",\n  \"totalCopies\": 3\n}"
+            },
+            "description": "⚠️ Nécessite ADMIN. {{bookId}} est peuplé automatiquement par 'GET liste'."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 (admin) / 403 (membre)', () => {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 403]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE /api/books/:id – supprimer (Admin)",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/books/{{bookId}}",
+            "description": "⚠️ Nécessite ADMIN. Échoue (409) si le livre a des emprunts actifs."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200/204 (admin) / 403 (membre) / 409 (emprunt actif)', () => {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 204, 403, 409]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "📖 Emprunts (Membre)",
+      "item": [
+        {
+          "name": "GET /api/loans – mes emprunts",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/loans",
+            "description": "Retourne les emprunts de l'utilisateur connecté."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Tableau', () => pm.expect(pm.response.json()).to.be.an('array'));",
+                  "const loans = pm.response.json().filter(l => !l.returnedAt);",
+                  "if (loans.length > 0) pm.collectionVariables.set('loanId', loans[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/loans – emprunter un livre",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/loans",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookId\": \"{{bookId}}\"\n}"
+            },
+            "description": "Emprunte le livre dont l'ID est dans {{bookId}}.\nRègles : max 3 emprunts actifs, pas d'emprunt si retard en cours, admin interdit."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Emprunt créé (200) ou refusé (400/403/409)', () => {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 400, 403, 409]);",
+                  "});",
+                  "if ([200, 201].includes(pm.response.code)) {",
+                  "  pm.collectionVariables.set('loanId', pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH /api/loans/:id – retourner un livre",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/loans/{{loanId}}",
+            "description": "Marque l'emprunt comme retourné. Seul le propriétaire ou un admin peut le faire."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Retour OK (200) ou erreur (400/403/404)', () => {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 400, 403, 404]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/loans/:id/renew – prolonger",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/loans/{{loanId}}/renew",
+            "description": "Prolonge l'échéance de 7 jours. Max 2 prolongations, interdit si emprunt en retard."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Prolongation OK (200) ou refusée (400/403)', () => {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 400, 403]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "🔖 Réservations (Membre)",
+      "item": [
+        {
+          "name": "GET /api/reservations – mes réservations",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/reservations",
+            "description": "Retourne les réservations actives du membre connecté."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Tableau', () => pm.expect(pm.response.json()).to.be.an('array'));",
+                  "const res = pm.response.json();",
+                  "if (res.length > 0) pm.collectionVariables.set('reservationId', res[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/reservations – réserver",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/reservations",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bookId\": \"{{bookId}}\"\n}"
+            },
+            "description": "Réserve un livre indisponible (0 exemplaires dispo).\n'Le Petit Prince' est emprunté par Alice → parfait pour tester en tant que Camille."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Réservation créée (200) ou refusée (400/403/409)', () => {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 400, 403, 409]);",
+                  "});",
+                  "if ([200, 201].includes(pm.response.code)) {",
+                  "  pm.collectionVariables.set('reservationId', pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH /api/reservations/:id – annuler",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/reservations/{{reservationId}}",
+            "description": "Annule une réservation active."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Annulation OK (200) ou erreur (400/403/404)', () => {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 400, 403, 404]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "🛡️ Admin",
+      "item": [
+        {
+          "name": "GET /api/admin/loans – tous les emprunts",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/loans?filter=all&search=",
+              "query": [
+                { "key": "filter", "value": "all", "description": "all | active | late | returned" },
+                { "key": "search", "value": "" }
+              ]
+            },
+            "description": "⚠️ ADMIN uniquement. Retourne tous les emprunts avec filtre et recherche."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 (admin) / 403 (membre)', () => {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 403]);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test('Tableau avec user et book', () => {",
+                  "    const loans = pm.response.json();",
+                  "    pm.expect(loans).to.be.an('array');",
+                  "    if (loans.length > 0) {",
+                  "      pm.expect(loans[0]).to.have.property('user');",
+                  "      pm.expect(loans[0]).to.have.property('book');",
+                  "    }",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/admin/loans?filter=late",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/admin/loans?filter=late",
+              "query": [{ "key": "filter", "value": "late" }]
+            },
+            "description": "⚠️ ADMIN. Filtre les emprunts en retard uniquement."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 (admin) / 403 (membre)', () => {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 403]);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test('Tous les emprunts sont LATE', () => {",
+                  "    const loans = pm.response.json();",
+                  "    loans.forEach(l => pm.expect(l.status).to.eql('LATE'));",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/admin/loans/export – CSV",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/loans/export",
+            "description": "⚠️ ADMIN. Télécharge un fichier CSV de tous les emprunts."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 (admin) / 403 (membre)', () => {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 403]);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test('Content-Type CSV', () => {",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('csv');",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/stats",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/stats",
+            "description": "⚠️ ADMIN. Retourne totalBooks, totalCopies, activeLoans, lateLoans, mostBorrowedBooks."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 (admin) / 403 (membre)', () => {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 403]);",
+                  "});",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test('Champs stats présents', () => {",
+                  "    const s = pm.response.json();",
+                  "    ['totalBooks','totalCopies','activeLoans','lateLoans','mostBorrowedBooks']",
+                  "      .forEach(k => pm.expect(s).to.have.property(k));",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "🚫 Sécurité",
+      "item": [
+        {
+          "name": "401 – accès sans session",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/loans",
+            "description": "Après déconnexion, toute route protégée doit retourner 401.\n→ Lancez d'abord 'Déconnexion' puis cette requête."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 401 sans cookie', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "403 – membre accède à route admin",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/loans",
+            "description": "Connecté en tant que membre, doit retourner 403."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('403 Forbidden pour un membre', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "429 – rate limiting login (répéter 6x)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"alice@bibliotheque.local\",\n  \"password\": \"mauvais\"\n}"
+            },
+            "description": "Lancez cette requête 6 fois de suite.\nLa 6e tentative doit retourner 429 avec retryAfterSeconds."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('401 ou 429', () => {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([401, 429]);",
+                  "});",
+                  "if (pm.response.code === 429) {",
+                  "  pm.test('retryAfterSeconds présent', () => {",
+                  "    pm.expect(pm.response.json().retryAfterSeconds).to.be.a('number');",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

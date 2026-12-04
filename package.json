@@ -12,6 +12,7 @@
     "format": "prettier --write .",
     "seed": "tsx prisma/seed.ts",
     "test:e2e": "playwright test",
+    "test:regression": "npm test && npm run test:e2e",
     "remove-admin-loans": "node prisma/remove-admin-loans.mjs"
   },
   "dependencies": {

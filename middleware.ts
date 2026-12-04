@@ -4,14 +4,24 @@ import { jwtVerify } from "jose";
 const secret = new TextEncoder().encode(
   process.env.JWT_SECRET ?? "development-secret",
 );
+function unauthorized(request: NextRequest) {
+  if (request.nextUrl.pathname.startsWith("/api/")) {
+    return NextResponse.json(
+      { error: "Authentification requise." },
+      { status: 401 },
+    );
+  }
+  return NextResponse.redirect(new URL("/login", request.url));
+}
+
 export async function middleware(request: NextRequest) {
   const token = request.cookies.get("library-session")?.value;
-  if (!token) return NextResponse.redirect(new URL("/login", request.url));
+  if (!token) return unauthorized(request);
   try {
     await jwtVerify(token, secret);
     return NextResponse.next();
   } catch {
-    return NextResponse.redirect(new URL("/login", request.url));
+    return unauthorized(request);
   }
 }
 export const config = {

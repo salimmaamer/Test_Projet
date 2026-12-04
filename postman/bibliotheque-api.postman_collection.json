@@ -7,8 +7,8 @@
   },
   "variable": [
     { "key": "baseUrl", "value": "http://localhost:3000", "type": "string" },
-    { "key": "bookId",  "value": "", "type": "string" },
-    { "key": "loanId",  "value": "", "type": "string" },
+    { "key": "bookId", "value": "", "type": "string" },
+    { "key": "loanId", "value": "", "type": "string" },
     { "key": "reservationId", "value": "", "type": "string" }
   ],
   "item": [
@@ -505,7 +505,11 @@
             "url": {
               "raw": "{{baseUrl}}/api/admin/loans?filter=all&search=",
               "query": [
-                { "key": "filter", "value": "all", "description": "all | active | late | returned" },
+                {
+                  "key": "filter",
+                  "value": "all",
+                  "description": "all | active | late | returned"
+                },
                 { "key": "search", "value": "" }
               ]
             },

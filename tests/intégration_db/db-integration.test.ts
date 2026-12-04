@@ -106,9 +106,7 @@ describe("tests d'intégration avec base de données réelle (SQLite)", () => {
 
     const renewed = await renewLoan(member2Id, "MEMBRE", activeLoan.id);
     expect(renewed.renewCount).toBe(1);
-    expect(renewed.dueDate.getTime() - beforeDue).toBe(
-      7 * 24 * 60 * 60 * 1000,
-    );
+    expect(renewed.dueDate.getTime() - beforeDue).toBe(7 * 24 * 60 * 60 * 1000);
 
     const returned = await returnBook(member2Id, "MEMBRE", activeLoan.id);
     expect(returned.returnedAt).not.toBeNull();
